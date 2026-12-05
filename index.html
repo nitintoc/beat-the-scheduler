@@ -37,7 +37,7 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 <div class="bar">
 <button class="ib" id="mapBtn" aria-label="All levels"><svg viewBox="0 0 20 20" fill="currentColor"><rect x="2" y="2" width="7" height="7" rx="2"/><rect x="11" y="2" width="7" height="7" rx="2"/><rect x="2" y="11" width="7" height="7" rx="2"/><rect x="11" y="11" width="7" height="7" rx="2"/></svg>Levels</button>
 <div class="lv"><small id="lvNum">Level 1 of 8</small><h1 id="lvName">First steps</h1></div>
-<span class="ib tot" id="tot" aria-label="Stars collected">★ 0</span>
+<span style="display:flex;gap:8px"><button class="ib" id="helpBtn" aria-label="How to play" style="font-weight:700">?</button><span class="ib tot" id="tot" aria-label="Stars collected">★ 0</span></span>
 </div>
 
 <style>
@@ -135,6 +135,12 @@ button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 .lvt.cur{border-color:var(--acc)}
 .lvt:disabled{opacity:.4;cursor:default}
 .lvt.boss .num{color:var(--acc)}
+.tut svg{width:100%;height:auto;display:block;background:var(--lane);border-radius:16px;margin:6px 0 12px}
+.tut svg text{font-family:Inter,Arial,sans-serif}
+.cap{min-height:52px;font-size:16px;font-weight:600;color:var(--ink);margin:0 0 10px}
+.dots{display:flex;justify-content:center;gap:6px;margin:0 0 16px}
+.dots i{width:8px;height:8px;border-radius:50%;background:var(--line);transition:background .2s,width .2s}
+.dots i.on{background:var(--acc);width:22px;border-radius:4px}
 .conf{position:fixed;top:-10px;width:9px;height:14px;border-radius:2px;z-index:20;pointer-events:none;animation:fall 1.6s ease-in forwards}
 @keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.2}}
 </style>
@@ -176,6 +182,32 @@ function finish(c){const L=LV[lv],n=starsFor(c,L),prev=S.stars[lv]||0;S.stars[lv
  const last=lv===LV.length-1,title=n===3?'Perfect plan':n===2?'You beat the rule':'Level complete',msg=n===3?(L.boss?'You matched the solver on the 1963 classic. Most people don’t.':'You found the best possible schedule. A solver could not do better.'):n===2?`${c-L.opt} h from perfect. Can you find the last ${c-L.opt===1?'hour':'hours'}?`:`The simple rule finishes in ${L.rule} h. Try a different order.`;
  overlay(`<span class="k">Level ${lv+1} · ${L.name}</span><div class="stars">${[0,1,2].map(i=>`<span class="${i<n?'on':''}" style="animation-delay:${.15+i*.18}s">★</span>`).join('')}</div><h2>${title}</h2><p>${msg}</p><div class="mini"><span><b>${c} h</b>you</span><span><b>${L.rule} h</b>simple rule</span><span><b>${L.opt} h</b>best possible</span></div>${last?`<button class="big" id="share">Copy my score</button>`:`<button class="big" id="next">Next level</button>`}<div class="row"><button class="ib" id="retry">Retry</button><button class="ib" id="levels">Levels</button>${last?'':'<button class="ib" id="share">Share</button>'}</div>${last?'<p style="margin:16px 0 0;font-size:14px">Real shops do this with 300 parts and 50 machines, every day. <a href="https://remfoundry.com" style="color:var(--acc)">RemFoundry</a> builds scheduling for them.</p>':''}`);
  if(n===3)confetti()}
+const TUT=['Tap a part. Its next step drops onto its machine.','A step waits until its machine is free.','It also waits until the part\u2019s previous step is done.','Finish as early as you can. Reach the dashed line for \u2605\u2605\u2605.'];
+let tutRaf=0;
+function tutorial(){overlay(`<span class="k">How to play</span><h2 style="font-size:32px">Plan the shop</h2><div class="tut"><svg id="tutSvg" viewBox="0 0 400 250" role="img" aria-label="Animated demo: tapping parts places their steps on the Lathe and Mill"></svg></div><p class="cap" id="tutCap">${TUT[0]}</p><div class="dots" id="tutDots">${TUT.map((_,i)=>`<i class="${i?'':'on'}"></i>`).join('')}</div><button class="big" id="tutGo">${S.seen?'Back to the game':'Start Level 1'}</button>`);
+ const red=PC[0],blue=PC[1],ink=getComputedStyle(document.body).color,X=h=>70+h*40,P=11.5,taps=[[1,'r'],[3.5,'b'],[6,'r'],[8.5,'b']],B=[[1,0,0,2,red,'2h'],[3.5,0,2,5,blue,'3h'],[6,1,2,4,red,'2h'],[8.5,1,5,6,blue,'1h']],card={r:[115,186],b:[285,186]};
+ const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches,t0=performance.now();
+ const eo=x=>1-Math.pow(1-Math.min(1,Math.max(0,x)),3);
+ function frame(now){const el=document.getElementById('tutSvg');if(!el){cancelAnimationFrame(tutRaf);return}
+  const t=reduce?10.4:((now-t0)/1000)%P;let g='';
+  ['Lathe','Mill'].forEach((n,m)=>{g+=`<text x="60" y="${44+m*46}" font-size="13" font-weight="600" fill="${ink}" text-anchor="end" opacity=".7">${n}</text><rect x="70" y="${24+m*46}" width="320" height="32" rx="8" fill="${ink}" opacity=".06"/>`});
+  g+=`<line x1="${X(6)}" x2="${X(6)}" y1="18" y2="${24+46+38}" stroke="${PC[0]}" stroke-width="2" stroke-dasharray="5 4"/><text x="${X(6)}" y="124" font-size="11" font-weight="600" fill="${PC[0]}" text-anchor="middle">best 6 h</text>`;
+  let fin=0;B.forEach(([tt,m,a,b,c,l])=>{const u=eo((t-tt-.12)/.35);if(t<tt+.12)return;fin=Math.max(fin,b);g+=`<g opacity="${u}" transform="translate(0,${(1-u)*-16})"><rect x="${X(a)+1}" y="${28+m*46}" width="${X(b)-X(a)-3}" height="24" rx="6" fill="${c}"/><text x="${(X(a)+X(b))/2}" y="${44+m*46}" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">${l}</text></g>`});
+  if(fin)g+=`<line x1="${X(fin)}" x2="${X(fin)}" y1="18" y2="108" stroke="${ink}" stroke-width="3"/>`;
+  if(t>3.7&&t<6)g+=`<g opacity="${eo((t-3.7)/.3)}"><path d="M${X(0)+4} 20 H${X(2)-4}" stroke="${ink}" stroke-width="1.5" opacity=".5"/><text x="${X(2)+6}" y="17" font-size="11" fill="${ink}">blue waits for the Lathe</text></g>`;
+  if(t>6.2&&t<8.5)g+=`<g opacity="${eo((t-6.2)/.3)}"><path d="M${X(0)+4} ${44+46} H${X(2)-6}" stroke="${ink}" stroke-width="1.5" stroke-dasharray="3 3" opacity=".5"/><text x="${X(0)}" y="122" font-size="11" fill="${ink}" opacity=".8">Valve body waits for its own Lathe step</text></g>`;
+  const done={r:B.filter(x=>x[4]===red&&t>x[0]).length,b:B.filter(x=>x[4]===blue&&t>x[0]).length};
+  [['r','Valve body',red,['Lathe 2h','Mill 2h']],['b','Bonnet',blue,['Lathe 3h','Mill 1h']]].forEach(([k,n,c,st],i)=>{const [cx,cy]=card[k],x=cx-80;g+=`<rect x="${x}" y="${cy-30}" width="160" height="62" rx="12" fill="var(--card)" stroke="${ink}" stroke-opacity=".12"/><circle cx="${x+16}" cy="${cy-12}" r="5" fill="${c}"/><text x="${x+28}" y="${cy-8}" font-size="13" font-weight="600" fill="${ink}">${n}</text>`;
+   st.forEach((p,q)=>{const px=x+12+q*72,dn=q<done[k],nx=q===done[k];g+=`<rect x="${px}" y="${cy+6}" width="66" height="18" rx="9" fill="${nx?c:ink}" opacity="${nx?1:.08}"/><text x="${px+33}" y="${cy+19}" font-size="11" font-weight="${nx?700:500}" fill="${nx?'#fff':ink}" text-anchor="middle" ${dn?'text-decoration="line-through" opacity=".5"':''}>${p}</text>`})});
+  // cursor
+  let cx=380,cy=245;for(let i=0;i<taps.length;i++){const [tt,k]=taps[i],[tx,ty]=card[k],prev=i?card[taps[i-1][1]]:[380,245],u=eo((t-(tt-.8))/.7);if(t>=tt-.8){cx=prev[0]+(tx-prev[0])*u;cy=prev[1]+(ty-prev[1])*u}}
+  if(t>9.6){const u=eo((t-9.6)/.6);cx=card.b[0]+(380-card.b[0])*u;cy=card.b[1]+(245-card.b[1])*u}
+  taps.forEach(([tt])=>{const d=t-tt;if(d>0&&d<.45)g+=`<circle cx="${cx}" cy="${cy}" r="${8+d*40}" fill="none" stroke="${ink}" stroke-opacity="${.5-d}"/>`});
+  g+=`<path d="M${cx} ${cy} l0 18 l5 -5 l4 9 l3 -1.5 l-4 -9 l7 0 z" fill="${ink}" stroke="var(--card)" stroke-width="1.5"/>`;
+  if(t>9.4)g+=[0,1,2].map(i=>{const u=eo((t-9.4-i*.15)/.3);return`<text x="${200+i*26}" y="${128}" font-size="${24*u}" fill="var(--gold)" text-anchor="middle">\u2605</text>`}).join('');
+  el.innerHTML=g;const si=t<2.5?0:t<5?1:t<7.6?2:3,cap=document.getElementById('tutCap');if(cap&&cap.dataset.i!=si){cap.dataset.i=si;cap.textContent=reduce?TUT.join(' '):TUT[si];document.querySelectorAll('#tutDots i').forEach((d,i)=>d.classList.toggle('on',i===si))}
+  if(!reduce)tutRaf=requestAnimationFrame(frame)}
+ tutRaf=requestAnimationFrame(frame)}
 function intro(){const L=LV[lv];overlay(`<span class="k">${L.boss?'Final level':'Level '+(lv+1)}</span><h2>${L.name}</h2><p>${L.jobs.length} parts · ${L.mn.length} machines<br>${TIPS[lv]}</p><button class="big" id="play">Play</button>`)}
 function map(){overlay(`<span class="k">★ ${total()} of ${LV.length*3}</span><h2>Levels</h2><div class="lvgrid">${LV.map((L,i)=>`<button class="lvt${i===lv?' cur':''}${L.boss?' boss':''}" data-l="${i}" ${unlocked(i)?'':'disabled'} aria-label="Level ${i+1} ${L.name}${unlocked(i)?'':', locked'}"><span class="num">${unlocked(i)?i+1:'<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6a3 3 0 0 1 6 0v3"/></svg>'}</span><small>${'★'.repeat(S.stars[i]||0)}</small></button>`).join('')}</div><p style="margin:8px 0 0;font-size:14px">Finish a level to unlock the next one.</p><div class="row"><button class="ib" id="closeOv">Close</button></div>`)}
 function go(i){lv=i;S.cur=i;save();seq=[];hint=-1;lastNew=-1;ghost=-1;render();intro()}
@@ -183,11 +215,11 @@ function share(btn){const L=LV[lv],c=sim(L.jobs,seq).c,n=S.stars[lv]||0;const t=
 $('tray').addEventListener('click',e=>{const b=e.target.closest('.part');if(b&&!b.disabled)place(+b.dataset.j)});
 const gh=e=>{const b=e.target.closest('.part');const j=b&&!b.disabled?+b.dataset.j:-1;if(j!==ghost){ghost=j;lastNew=-1;render()}};
 $('tray').addEventListener('pointerover',e=>{if(e.pointerType==='mouse')gh(e)});$('tray').addEventListener('pointerleave',()=>{if(ghost>=0){ghost=-1;lastNew=-1;render()}});$('tray').addEventListener('focusin',gh);
-$('undo').onclick=()=>{seq.pop();lastNew=-1;hint=-1;render()};$('restart').onclick=()=>{seq=[];lastNew=-1;hint=-1;render()};$('hintBtn').onclick=doHint;$('mapBtn').onclick=map;
+$('undo').onclick=()=>{seq.pop();lastNew=-1;hint=-1;render()};$('restart').onclick=()=>{seq=[];lastNew=-1;hint=-1;render()};$('hintBtn').onclick=doHint;$('mapBtn').onclick=map;$('helpBtn').onclick=tutorial;
 $('sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.id;
- if(id==='play'||id==='closeOv')close();if(id==='next')go(lv+1);if(id==='retry'){close();seq=[];lastNew=-1;render()}if(id==='levels')map();if(id==='share')share(b);if(b.dataset.l)go(+b.dataset.l)});
+ if(id==='play'||id==='closeOv')close();if(id==='tutGo'){const first=!S.seen;S.seen=1;save();close();if(first&&lv===0){}}if(id==='next')go(lv+1);if(id==='retry'){close();seq=[];lastNew=-1;render()}if(id==='levels')map();if(id==='share')share(b);if(b.dataset.l)go(+b.dataset.l)});
 document.addEventListener('keydown',e=>{if($('ov').classList.contains('show')){if(e.key==='Escape'&&$('sheet').querySelector('#closeOv,#play'))close();return}const n=parseInt(e.key,10);if(n>=1&&n<=LV[lv].jobs.length)place(n-1);if(e.key==='z'&&seq.length){seq.pop();lastNew=-1;render()}if(e.key==='h')doHint()});
-render();intro();
+render();if(!S.seen)tutorial();else intro();
 }
 </script>
 </body>
