@@ -4,175 +4,190 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Beat the Scheduler</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
-/* VOICE playful but exact: a shop-floor puzzle for engineers and non-engineers alike
-   IDEA the planner's Gantt board as an arcade cabinet: you feed jobs, the board fills
-   PICTURE the live Gantt chart, large, with the finish line racing the best possible line
-   COLOUR one night palette: near-black ground, warm white ink, RemFoundry crimson, job colours as pieces
-   TYPE Space Grotesk for scores and titles, Inter for text
-   LAYOUT title and level tabs, score strip, job buttons, Gantt board; stacks to one column on a phone */
-:root{color-scheme:dark;--bg:#101013;--panel:#18181D;--line:#2A2A31;--ink:#F3F0EC;--sub:#CFCBD2;--mut:#9C9AA3;--acc:#E0566F;--ok:#4FB487}
+/* VOICE  playful, calm, exact: a pocket puzzle game about the planner's job
+   IDEA  a tidy planning board: parts in a tray, machines as lanes, blocks dropping into place
+   PICTURE the live board itself, large: machine lanes, your finish line racing the best-possible line
+   COLOUR warm paper white, near-black ink, RemFoundry crimson for goals and stars, six clear part colours
+   TYPE  Space Grotesk for numbers and titles, Inter for everything else
+   LAYOUT top bar, goal strip, board, parts tray; overlays for level intro, result and level map */
+:root{color-scheme:light dark;--bg:light-dark(#F6F4F0,#111113);--card:light-dark(#FFFFFF,#1A1A1F);--ink:light-dark(#151518,#F2EFEA);--sub:light-dark(#55585F,#B4B1B8);--mut:light-dark(#8C8E95,#7D7B83);--line:light-dark(#E4DFD8,#2A2A31);--lane:light-dark(#F1EEE9,#141418);--acc:light-dark(#C8344F,#E5607A);--ok:light-dark(#2F8F5E,#5BC48C);--gold:light-dark(#D99A16,#F0B53D)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,Arial,sans-serif;overflow-x:clip}
-h1,h2,.big{font-family:'Space Grotesk',Arial,sans-serif;letter-spacing:-.02em}
-button{font:inherit;color:inherit;cursor:pointer}
-button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Inter,system-ui,Arial,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3,.num{font-family:'Space Grotesk',Inter,Arial,sans-serif;letter-spacing:-.02em;margin:0}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:3px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <style>
-.wrap{max-width:1180px;margin:0 auto;padding:20px max(3vw,16px) 40px}
-.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
-.mark{font-family:'Space Grotesk',Arial,sans-serif;font-size:20px;margin:0}.mark b{font-weight:700}.mark span{font-weight:400}
-h1{font-size:clamp(30px,4.5vw,48px);line-height:1.05;margin:14px 0 6px}
-.lede{color:var(--sub);margin:0 0 16px;max-width:68ch}
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
-.tabs button{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:15px}
-.tabs button[aria-pressed=true]{border-color:var(--acc);background:#2A1A20}
-.tabs small{color:var(--mut);margin-left:6px}
+.app{max-width:980px;margin:0 auto;padding:14px max(3vw,16px) 40px}
+.bar{display:flex;align-items:center;gap:12px;min-height:48px}
+.bar .lv{flex:1;text-align:center}
+.bar .lv small{display:block;font-size:13px;color:var(--mut)}
+.bar .lv h1{font-size:22px}
+.ib{min-width:44px;min-height:44px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 12px;background:var(--card);border:1px solid var(--line);font-size:15px}
+.ib svg{width:18px;height:18px}
+.tot{font-size:15px;font-weight:600;color:var(--gold)}
 </style>
-<div class="wrap">
-<div class="top"><p class="mark"><b>Rem</b><span>Foundry</span></p><a href="https://remfoundry.com" style="color:var(--mut);font-size:14px">remfoundry.com</a></div>
-<h1>Beat the scheduler</h1>
-<p class="lede">You are the shop planner. Get every part through its machines as early as possible.</p>
-<div class="tabs" id="tabs"></div>
-<style>
-.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:16px}
-.how div{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;color:var(--sub)}
-.how b{display:block;color:var(--ink);font-family:'Space Grotesk',Arial,sans-serif;font-size:17px;margin-bottom:2px}
-@media(max-width:760px){.how{grid-template-columns:minmax(0,1fr)}}
-</style>
-<div class="how">
-<div><b>Each part has a route</b>It must visit its machines in the order shown on its card, for example Lathe, then Mill, then Drill.</div>
-<div><b>Tap a part to place its next step</b>The step goes onto that machine in the chart. It starts when the part and the machine are both free.</div>
-<div><b>Finish as early as you can</b>When every step is placed, compare your finish time with a simple rule and the best possible.</div>
+<div class="app">
+<div class="bar">
+<button class="ib" id="mapBtn" aria-label="All levels"><svg viewBox="0 0 20 20" fill="currentColor"><rect x="2" y="2" width="7" height="7" rx="2"/><rect x="11" y="2" width="7" height="7" rx="2"/><rect x="2" y="11" width="7" height="7" rx="2"/><rect x="11" y="11" width="7" height="7" rx="2"/></svg>Levels</button>
+<div class="lv"><small id="lvNum">Level 1 of 8</small><h1 id="lvName">First steps</h1></div>
+<span class="ib tot" id="tot" aria-label="Stars collected">★ 0</span>
 </div>
 
 <style>
-.scores{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:14px}
-.sc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
-.sc .v{font-family:'Space Grotesk',Arial,sans-serif;font-size:clamp(26px,4vw,38px);font-weight:600;line-height:1.1;white-space:nowrap}
-.sc .l{font-size:13px;color:var(--mut)}
-.sc.you{border-color:var(--acc)}
-.game{display:grid;grid-template-columns:minmax(0,390px) minmax(0,1fr);gap:14px}
-.jobs{display:flex;flex-direction:column;gap:8px}
-.job{display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;align-items:center;text-align:left;min-height:64px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
-.job:hover:not(:disabled){border-color:var(--ink)}
-.job:disabled{opacity:.4;cursor:default}
-.job .sw{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-family:'Space Grotesk',Arial,sans-serif;font-weight:700;color:#101013;font-size:20px}
-.job .pn{font-weight:600;font-size:16px}
-.job .pn small{color:var(--mut);font-weight:400}
-.job .route{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 4px}
-.job .route i{font-style:normal;font-size:13px;padding:2px 7px;border-radius:6px;border:1px solid var(--line);color:var(--mut);white-space:nowrap}
-.job .route i.done{text-decoration:line-through;opacity:.55}
-.job .route i.next{color:#101013;font-weight:700;border-color:transparent}
-.job .nx{font-size:14px;color:var(--sub)}
-.job .nx b{color:var(--ink)}
-.job.pulse{animation:pulse 1.4s ease-in-out infinite}
-@keyframes pulse{50%{border-color:var(--acc);box-shadow:0 0 0 3px #E0566F44}}
-.hint{font-size:15px;color:var(--acc);font-weight:600;margin:0 0 6px}
-.status{margin:10px 0 0;font-size:15px;color:var(--sub);min-height:24px}
-.bh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-bottom:8px}
-.board{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
-.row{display:grid;grid-template-columns:72px minmax(0,1fr);align-items:center;min-height:40px}
-.row .ml{font-size:13px;color:var(--mut);font-weight:600}
-.track{position:relative;height:32px;background:#101013;border-radius:6px;overflow:hidden}
-.bar{position:absolute;top:4px;height:24px;border-radius:5px;color:#101013;font-size:13px;font-weight:700;line-height:24px;text-align:center;overflow:hidden;animation:drop .35s ease-out}
-.bar.ghost{opacity:.35;outline:1px dashed var(--ink);animation:none}
-@keyframes drop{from{transform:translateY(-14px);opacity:0}}
-.fin,.opt{position:absolute;top:0;bottom:0;width:0}
-.fin{border-left:3px solid var(--ink)}
-.opt{border-left:2px dashed var(--ok)}
-.axis{position:relative;height:22px;margin-left:72px;font-size:13px;color:var(--mut)}
-.axis span{position:absolute;transform:translateX(-50%);white-space:nowrap}
-.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:var(--mut);margin-top:8px}
-.ctrl{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.ctrl button{min-height:44px;padding:8px 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:15px}
-.ctrl .pri{background:var(--acc);border-color:var(--acc);color:#fff}
-.result{margin-top:14px;padding:14px 16px;border-radius:12px;border:1px solid var(--acc);background:#2A1A20;display:none}
-.result.show{display:block}
-.result p{margin:0 0 8px}
-@media(max-width:760px){.game{grid-template-columns:minmax(0,1fr)}.jobs{display:flex}.row{grid-template-columns:56px minmax(0,1fr)}.axis{margin-left:56px}}
+.goals{display:grid;grid-template-columns:auto repeat(3,minmax(0,1fr));gap:8px;align-items:stretch;margin:14px 0 12px}
+.you{background:var(--ink);color:var(--bg);border-radius:14px;padding:8px 16px;display:flex;flex-direction:column;justify-content:center;min-width:110px}
+.you .num{font-size:30px;line-height:1.05}
+.you small{font-size:12px;opacity:.75}
+.goal{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 12px;display:flex;flex-direction:column;justify-content:center;transition:border-color .3s,background .3s}
+.goal .s{color:var(--line);font-size:16px;letter-spacing:1px;transition:color .3s}
+.goal .t{font-size:14px;color:var(--sub)}
+.goal .t b{color:var(--ink);font-family:'Space Grotesk',Arial,sans-serif;font-size:17px}
+.goal.met{border-color:var(--gold)}
+.goal.met .s{color:var(--gold)}
+@media(max-width:560px){.goals{grid-template-columns:repeat(3,minmax(0,1fr))}.you{grid-column:1/-1;flex-direction:row;align-items:baseline;gap:10px}}
 </style>
-<div class="scores">
-<div class="sc you"><div class="v" id="s-you">0 h</div><div class="l">Your finish time</div></div>
-<div class="sc"><div class="v" id="s-rule">–</div><div class="l">A simple rule gets</div></div>
-<div class="sc"><div class="v" id="s-opt">–</div><div class="l">Best possible (proven by a solver)</div></div>
-</div>
-<div class="game">
-<div><p class="hint" id="hint"></p><div class="jobs" id="jobs"></div></div>
-<div>
-<div class="board"><div class="bh"><span>Each row is a machine. Each block is one step of a part.</span><span>Time →</span></div><div id="rows"></div><div class="axis" id="axis"></div>
-<div class="legend"><span>White line: your finish time</span><span style="color:var(--ok)">Dashed green: best possible</span></div><p class="status" id="status" aria-live="polite"></p></div>
-<div class="ctrl"><button id="undo">Undo</button><button id="reset">Start over</button><button id="rule">Let a simple rule play</button><button id="best">Show the best plan</button></div>
-<div class="result" id="result"></div>
-</div>
+<div class="goals">
+<div class="you"><span class="num" id="you">0 h</span><small>your finish time</small></div>
+<div class="goal" id="g1"><span class="s">★</span><span class="t">Finish all parts</span></div>
+<div class="goal" id="g2"><span class="s">★★</span><span class="t">Beat the rule: <b id="g2v"></b></span></div>
+<div class="goal" id="g3"><span class="s">★★★</span><span class="t">Perfect plan: <b id="g3v"></b></span></div>
 </div>
 
 <style>
-.about{margin-top:28px;padding-top:18px;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px;color:var(--sub);font-size:15px}
-.about h2{font-size:20px;margin:0 0 6px;color:var(--ink)}
-.about p{margin:0}
+.board{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 14px 8px}
+.lane{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:8px;margin-bottom:8px}
+.lane .mn{font-size:14px;font-weight:600;color:var(--sub);text-align:right}
+.track{position:relative;height:44px;background:var(--lane);border-radius:10px;overflow:hidden}
+.blk{position:absolute;top:5px;height:34px;border-radius:8px;color:#fff;font-size:13px;font-weight:600;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
+.blk.new{animation:pop .38s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{0%{transform:translateY(-22px) scale(.9);opacity:0}100%{transform:none;opacity:1}}
+.blk.ghost{background:transparent!important;border:2px dashed;opacity:.9;box-shadow:none}
+.line{position:absolute;top:0;bottom:0;width:0;transition:left .35s ease}
+.line.me{border-left:3px solid var(--ink)}
+.line.best{border-left:2px dashed var(--acc)}
+.ruler{position:relative;height:22px;margin-left:84px;font-size:12px;color:var(--mut)}
+.ruler span{position:absolute;transform:translateX(-50%);white-space:nowrap}
+.ruler .bl{color:var(--acc);font-weight:600}
+.coach{min-height:28px;margin:12px 2px 8px;font-size:16px;font-weight:600;display:flex;gap:8px;align-items:center}
+.coach i{font-style:normal;display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font-size:13px;flex:none}
+@media(max-width:560px){.lane{grid-template-columns:52px minmax(0,1fr)}.lane .mn{font-size:12px}.ruler{margin-left:60px}.track{height:40px}.blk{height:30px}}
 </style>
-<div class="about">
-<div><h2>Why it is hard</h2><p>Each extra job multiplies the possible orders. A 10 × 10 version from 1963 has about 4 × 10⁶⁵ of them and took 26 years to solve with proof.</p></div>
-<div><h2>How computers do it</h2><p>Simple rules decide instantly. Search methods like genetic algorithms keep improving a plan. Constraint solvers find the best plan and prove it.</p></div>
-<div><h2>Real shop floors</h2><p>Add machine choices, setups, castings arriving late from the foundry, and breakdowns. RemFoundry builds scheduling for high-mix, low-volume shops.</p></div>
+<div class="board" id="board"><div id="lanes"></div><div class="ruler" id="ruler"></div></div>
+<p class="coach" id="coach" aria-live="polite"></p>
+
+<style>
+.tray{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.part{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:12px;text-align:left;display:flex;flex-direction:column;gap:8px;min-height:44px;transition:transform .12s,border-color .2s,box-shadow .2s}
+.part:hover:not(:disabled){transform:translateY(-2px);border-color:var(--pc);box-shadow:0 6px 18px -10px var(--pc)}
+.part:active:not(:disabled){transform:scale(.98)}
+.part:disabled{opacity:.45;cursor:default}
+.part .hd{display:flex;align-items:center;gap:8px;font-weight:600}
+.part .dot{width:14px;height:14px;border-radius:50%;background:var(--pc);flex:none}
+.part .hd small{margin-left:auto;font-size:12px;color:var(--mut);font-weight:500}
+.steps{display:flex;gap:4px;flex-wrap:wrap}
+.steps span{font-size:12px;padding:3px 8px;border-radius:999px;background:var(--lane);color:var(--sub);white-space:nowrap}
+.steps span.nx{background:var(--pc);color:#fff;font-weight:600}
+.steps span.dn{text-decoration:line-through;opacity:.5}
+.part.hint{animation:hint 1s ease-in-out infinite;border-color:var(--acc)}
+@keyframes hint{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--acc) 25%,transparent)}}
+.lvt svg{color:var(--mut)}
+@media(max-width:560px){.tray{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.part{padding:10px}.part .hd small{display:none}}
+.tools{display:flex;gap:8px;justify-content:center;margin-top:14px;flex-wrap:wrap}
+</style>
+<div class="tray" id="tray"></div>
+<div class="tools">
+<button class="ib" id="undo"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 5 3 9l4 4"/><path d="M3 9h9a5 5 0 0 1 0 10h-2"/></svg>Undo</button>
+<button class="ib" id="restart"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 10a6 6 0 1 1-2-4.5"/><path d="M16 3v4h-4"/></svg>Restart</button>
+<button class="ib" id="hintBtn"><svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M7 14h6M8 17h4M10 2a5 5 0 0 0-3 9v1h6v-1a5 5 0 0 0-3-9z"/></svg>Hint</button>
 </div>
+<p style="text-align:center;font-size:13px;color:var(--mut);margin:22px 0 0">Made by <a href="https://remfoundry.com" style="color:var(--sub)">RemFoundry</a> · scheduling for high-mix, low-volume shop floors</p>
 </div>
+
+<style>
+.ov{position:fixed;inset:0;background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;padding:16px;z-index:10}
+.ov.show{display:flex;animation:fade .25s ease}
+@keyframes fade{from{opacity:0}}
+.sheet{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:28px 26px;max-width:440px;width:100%;text-align:center;box-shadow:0 30px 60px -30px rgba(0,0,0,.35);animation:rise .35s cubic-bezier(.2,1.2,.4,1)}
+@keyframes rise{from{transform:translateY(20px) scale(.96);opacity:0}}
+.sheet .k{font-size:13px;color:var(--acc);font-weight:600}
+.sheet h2{font-size:40px;line-height:1.05;margin:4px 0 8px}
+.sheet p{color:var(--sub);margin:0 0 18px}
+.big{width:100%;min-height:52px;border-radius:14px;background:var(--acc);color:#fff;font-weight:600;font-size:17px}
+.row{display:flex;gap:8px;margin-top:8px}
+.row .ib{flex:1}
+.stars{display:flex;justify-content:center;gap:10px;margin:6px 0 10px}
+.stars span{font-size:46px;color:var(--line);line-height:1}
+.stars span.on{color:var(--gold);animation:star .5s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes star{0%{transform:scale(0) rotate(-40deg)}100%{transform:none}}
+.mini{display:flex;justify-content:center;gap:18px;margin:0 0 18px;font-size:14px;color:var(--sub)}
+.mini b{display:block;font-family:'Space Grotesk',Arial,sans-serif;font-size:24px;color:var(--ink)}
+.lvgrid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 6px}
+.lvt{aspect-ratio:1;border-radius:16px;background:var(--lane);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1.5px solid transparent}
+.lvt .num{font-size:24px}
+.lvt small{font-size:12px;color:var(--gold);letter-spacing:1px}
+.lvt.cur{border-color:var(--acc)}
+.lvt:disabled{opacity:.4;cursor:default}
+.lvt.boss .num{color:var(--acc)}
+.conf{position:fixed;top:-10px;width:9px;height:14px;border-radius:2px;z-index:20;pointer-events:none;animation:fall 1.6s ease-in forwards}
+@keyframes fall{to{transform:translateY(105vh) rotate(540deg);opacity:.2}}
+</style>
+<div class="ov" id="ov" role="dialog" aria-modal="true"><div class="sheet" id="sheet"></div></div>
 
 <script>
 {
-const LV=[{"name":"Warm-up","jobs":[[[0,1],[1,3],[2,4]],[[2,1],[0,2],[1,4]],[[1,1],[2,3],[0,3]]],"opt":8,"optStarts":[[0,1,4],[0,1,4],[0,1,4]],"mn":["Lathe","Mill","Drill"],"size":"3 parts × 3 machines"},
-{"name":"Workshop","jobs":[[[3,3],[0,7],[1,8],[2,7]],[[0,5],[1,7],[2,8],[3,4]],[[0,6],[1,2],[3,8],[2,5]],[[1,3],[0,6],[3,6],[2,4]]],"opt":38,"optStarts":[[0,11,18,27],[0,5,12,22],[5,12,14,22],[0,18,26,34]],"mn":["Lathe","Mill","HMC","Grinder"],"size":"4 × 4"},
-{"name":"The 1963 classic","jobs":[[[2,1],[0,3],[1,6],[3,7],[5,3],[4,6]],[[1,8],[2,5],[4,10],[5,10],[0,10],[3,4]],[[2,5],[3,4],[5,8],[0,9],[1,1],[4,7]],[[1,5],[0,5],[2,5],[3,3],[4,8],[5,9]],[[2,9],[1,3],[4,5],[5,4],[0,3],[3,1]],[[1,3],[3,3],[5,9],[0,10],[4,4],[2,1]]],"opt":55,"optStarts":[[5,6,16,30,42,49],[0,8,13,28,38,48],[0,5,9,18,27,42],[8,13,22,27,30,45],[13,22,25,38,48,52],[13,16,19,28,38,42]],"mn":["Lathe","Mill","HMC","5-axis","Drill","Grinder"],"size":"6 × 6, Fisher & Thompson"}];
-const JC=['#E35A74','#4FA3E0','#E8C547','#7BC67E','#B07CE0','#F08A4B'];
-const L='ABCDEF',PN=['Valve body','Bonnet','Flange','Pump casing','Bearing housing','Crosshead'];
+const LV=[{"name":"First steps","jobs":[[[0,3],[1,1]],[[1,4],[0,4]]],"opt":8,"rule":8,"starts":[[0,6],[0,4]],"mn":["Lathe","Mill"]},{"name":"Two machines","jobs":[[[1,2],[0,2]],[[1,1],[0,3]],[[1,2],[0,1]]],"opt":7,"rule":8,"starts":[[1,4],[0,1],[3,6]],"mn":["Lathe","Mill"]},{"name":"Three in a row","jobs":[[[2,1],[0,1],[1,3]],[[2,3],[0,4],[1,4]],[[1,2],[2,2],[0,4]]],"opt":12,"rule":14,"starts":[[0,1,2],[1,4,8],[0,5,8]],"mn":["Lathe","Mill","Drill"]},{"name":"The bottleneck","jobs":[[[0,4],[2,3],[1,5]],[[1,4],[0,2],[2,4]],[[2,2],[0,1],[1,3]],[[0,4],[2,5],[1,5]]],"opt":19,"rule":22,"starts":[[5,9,14],[0,9,12],[0,4,5],[0,4,9]],"mn":["Lathe","Mill","Drill"]},{"name":"Workshop","jobs":[[[0,6],[2,6],[1,4],[3,2]],[[2,4],[3,3],[1,5],[0,5]],[[2,6],[1,5],[0,6],[3,5]],[[1,2],[0,5],[2,2],[3,4]]],"opt":25,"rule":28,"starts":[[0,13,19,23],[6,10,13,18],[0,6,11,17],[0,6,11,13]],"mn":["Lathe","Mill","Drill","HMC"]},{"name":"Busy week","jobs":[[[3,3],[2,5],[1,5],[0,4]],[[3,6],[1,5],[2,6],[0,4]],[[2,3],[3,4],[1,6],[0,2]],[[3,6],[0,6],[2,2],[1,4]],[[2,3],[1,4],[0,6],[3,2]]],"opt":30,"rule":34,"starts":[[0,3,8,13],[3,13,18,24],[8,15,19,28],[9,17,24,26],[0,3,7,19]],"mn":["Lathe","Mill","Drill","HMC"]},{"name":"Full house","jobs":[[[2,6],[0,3],[4,5],[3,7],[1,6]],[[3,4],[2,3],[1,3],[4,7],[0,3]],[[0,7],[2,5],[3,4],[1,6],[4,2]],[[0,5],[3,5],[4,2],[1,7],[2,2]],[[4,6],[2,5],[1,2],[3,2],[0,4]]],"opt":35,"rule":39,"starts":[[0,12,15,21,29],[0,6,9,20,27],[5,12,17,21,27],[0,5,10,12,19],[0,21,27,29,31]],"mn":["Lathe","Mill","Drill","HMC","Grinder"]},{"name":"The 1963 classic","jobs":[[[2,1],[0,3],[1,6],[3,7],[5,3],[4,6]],[[1,8],[2,5],[4,10],[5,10],[0,10],[3,4]],[[2,5],[3,4],[5,8],[0,9],[1,1],[4,7]],[[1,5],[0,5],[2,5],[3,3],[4,8],[5,9]],[[2,9],[1,3],[4,5],[5,4],[0,3],[3,1]],[[1,3],[3,3],[5,9],[0,10],[4,4],[2,1]]],"opt":55,"rule":61,"starts":[[5,6,16,30,42,49],[0,8,13,28,38,48],[0,5,9,18,27,42],[8,13,22,27,30,45],[13,22,25,38,48,52],[13,16,19,28,38,42]],"mn":["Lathe","Mill","Drill","HMC","Grinder","5-axis"],"boss":true}];
+const TIPS=['Tap a part to send its first step to its machine.','Keep both machines busy. Empty space in a lane is wasted time.','Hover or focus a part to preview where its step will land.','One machine is the bottleneck. Feed it first.','Long steps early, short ones to fill the gaps.','Watch the dashed line: that is the best possible finish.','Five parts, five machines. Think two moves ahead.','The 1963 classic. A simple rule gets 61. The best is 55.'];
+const PN=['Valve body','Bonnet','Flange','Pump casing','Shaft','Housing'];
+const PC=['#E2546E','#3E8EDB','#E3A72F','#3FA373','#8E6BD8','#E9823A'];
 const $=id=>document.getElementById(id);
-let lv=0,seq=[],view='play';
-let best={};try{best=JSON.parse(localStorage.getItem('bts-best')||'{}')}catch(e){}
-
-function sim(jobs,s){const nx=jobs.map(()=>0),je=jobs.map(()=>0),me=Array(jobs[0].length).fill(0),ops=[];
- for(const j of s){const k=nx[j];if(k>=jobs[j].length)continue;const [m,p]=jobs[j][k],st=Math.max(je[j],me[m]);je[j]=me[m]=st+p;nx[j]++;ops.push({j,k,m,s:st,e:st+p})}
- return{ops,nx,je,me,cmax:Math.max(0,...je)}}
-function rulePlay(jobs){const s=[];const n=jobs.reduce((a,j)=>a+j.length,0);for(let t=0;t<n;t++){const st=sim(jobs,s);let b=-1,bs=1e9,bw=-1;
- jobs.forEach((job,j)=>{const k=st.nx[j];if(k>=job.length)return;const [m]=job[k],start=Math.max(st.je[j],st.me[m]),w=job.slice(k).reduce((a,x)=>a+x[1],0);if(start<bs||(start===bs&&w>bw)){b=j;bs=start;bw=w}});s.push(b)}return s}
-
-function tabs(){$('tabs').innerHTML=LV.map((l,i)=>`<button data-i="${i}" aria-pressed="${i===lv}">${l.name}<small>${l.size}${best[i]?' · best '+best[i]+' h':''}</small></button>`).join('')}
-function render(){const lvl=LV[lv],J=lvl.jobs,rs=rulePlay(J),ruleC=sim(J,rs).cmax;
- let ops,cm,done;
- if(view==='best'){ops=[];J.forEach((job,j)=>job.forEach(([m,p],k)=>ops.push({j,k,m,s:lvl.optStarts[j][k],e:lvl.optStarts[j][k]+p})));cm=lvl.opt;done=true}
- else{const st=sim(J,view==='rule'?rs:seq);ops=st.ops;cm=st.cmax;done=ops.length===J.reduce((a,j)=>a+j.length,0)}
- const st=sim(J,seq);
- $('s-you').textContent=(view==='play'?st.cmax:view==='rule'?ruleC:lvl.opt)+' h';
- document.querySelector('.sc.you .l').textContent=view==='play'?'Your finish time':view==='rule'?'The simple rule’s finish time':'The solver’s finish time';
- $('s-rule').textContent=ruleC+' h';$('s-opt').textContent=lvl.opt+' h';
- $('jobs').innerHTML=J.map((job,j)=>{const k=st.nx[j],fin=k>=job.length;let nx='';if(!fin){const [m,p]=job[k],start=Math.max(st.je[j],st.me[m]);nx=`Tap to put step ${k+1} on the <b>${lvl.mn[m]}</b> (${p} h). It can start at ${start} h.`}else nx='All steps placed. Done at '+st.je[j]+' h.';
-  return`<button class="job${view==='play'&&!seq.length?' pulse':''}" data-j="${j}" ${fin||view!=='play'?'disabled':''} aria-label="Part ${L[j]}, ${PN[j]}. ${nx.replace(/<[^>]+>/g,'')}"><span class="sw" style="background:${JC[j]}">${L[j]}</span><span><span class="pn">Part ${L[j]} <small>· ${PN[j]}</small></span><span class="route">${job.map(([m,p],q)=>`<i class="${q<k?'done':q===k?'next':''}" style="${q===k?'background:'+JC[j]:''}">${lvl.mn[m]} ${p}h</i>`).join('→')}</span><span class="nx">${nx}</span></span></button>`}).join('');
- $('hint').textContent=view==='play'&&!seq.length?'Start here: tap any part to place its first step.':'';
- const last=st.ops[st.ops.length-1];$('status').textContent=view!=='play'?'':last?`Last move: Part ${L[last.j]} on the ${lvl.mn[last.m]}, from ${last.s} h to ${last.e} h.${last.s>0&&seq.length<4?' Gaps in a row mean that machine was waiting.':''}`:'';
- const scale=Math.max(ruleC,cm,lvl.opt)*1.08,pc=x=>(x/scale*100).toFixed(2)+'%';
- $('rows').innerHTML=lvl.mn.map((n,m)=>`<div class="row"><span class="ml">${n}</span><div class="track">${ops.filter(o=>o.m===m).map(o=>`<div class="bar${view==='play'?'':' '}" style="left:${pc(o.s)};width:calc(${pc(o.e-o.s)} - 2px);background:${JC[o.j]}">${(o.e-o.s)/scale>.07?L[o.j]+' '+(o.e-o.s)+'h':(o.e-o.s)/scale>.03?L[o.j]:''}</div>`).join('')}<div class="opt" style="left:${pc(lvl.opt)}"></div>${cm?`<div class="fin" style="left:${pc(cm)}"></div>`:''}</div></div>`).join('');
- const stp=scale>40?10:scale>15?4:2;let ax='';for(let t=0;t<=scale;t+=stp)ax+=`<span style="left:${pc(t)}">${t} h</span>`;$('axis').innerHTML=ax;
- const r=$('result');
- if(view==='play'&&done){const c=st.cmax,g=c-lvl.opt;if(!best[lv]||c<best[lv]){best[lv]=c;try{localStorage.setItem('bts-best',JSON.stringify(best))}catch(e){}}tabs();
-  const msg=g===0?`<p class="big" style="font-size:24px;margin:0 0 6px">Optimal. You matched the solver.</p><p>${c} h is the best possible finish time for this puzzle, and the solver proves no better plan exists.</p>`:`<p class="big" style="font-size:24px;margin:0 0 6px">${c} h. The best possible is ${lvl.opt} h.</p><p>You are ${g} h (${Math.round(g/lvl.opt*100)}%) off. ${c<ruleC?'You beat the simple rule.':c===ruleC?'You tied the simple rule.':'The simple rule did '+(c-ruleC)+' h better.'} Try a different order.</p>`;
-  const share=`I scheduled “${lvl.name}” (${lvl.size}) in ${c} h. Best possible: ${lvl.opt} h. Can you beat the scheduler?`;
-  r.innerHTML=msg+`<div class="ctrl"><button class="pri" id="again">Try again</button><button id="copy">Copy my score</button>${lv<LV.length-1?'<button id="nextlv">Next puzzle</button>':''}</div>`;r.classList.add('show');r.dataset.share=share}
- else if(view!=='play'){r.innerHTML=view==='rule'?`<p>The rule always starts the job that can begin earliest, breaking ties by most work left. It finishes in <b>${ruleC} h</b>. It never looks ahead.</p><div class="ctrl"><button class="pri" id="back">Back to my plan</button></div>`:`<p>The constraint solver (Google OR-Tools CP-SAT) found this plan and proved that nothing beats <b>${lvl.opt} h</b>. Notice how few machines stand idle.</p><div class="ctrl"><button class="pri" id="back">Back to my plan</button></div>`;r.classList.add('show')}
- else r.classList.remove('show');
- $('undo').disabled=!seq.length||view!=='play';$('rule').textContent=view==='rule'?'Hide the rule':'Let a simple rule play';$('best').textContent=view==='best'?'Hide the best plan':'Show the best plan'}
-
-$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lv=+b.dataset.i;seq=[];view='play';tabs();render()});
-$('jobs').addEventListener('click',e=>{const b=e.target.closest('.job');if(!b||b.disabled)return;seq.push(+b.dataset.j);render()});
-$('undo').onclick=()=>{seq.pop();render()};$('reset').onclick=()=>{seq=[];view='play';render()};
-$('rule').onclick=()=>{view=view==='rule'?'play':'rule';render()};$('best').onclick=()=>{view=view==='best'?'play':'best';render()};
-$('result').addEventListener('click',e=>{const id=e.target.id;if(id==='again'){seq=[];render()}if(id==='back'){view='play';render()}if(id==='nextlv'){lv++;seq=[];view='play';tabs();render()}
- if(id==='copy'){const t=$('result').dataset.share;navigator.clipboard.writeText(t).then(()=>{e.target.textContent='Copied'}).catch(()=>{e.target.textContent='Select and copy: '+t})}});
-document.addEventListener('keydown',e=>{if(view!=='play')return;const n=parseInt(e.key,10);if(n>=1&&n<=LV[lv].jobs.length){const b=document.querySelector(`.job[data-j="${n-1}"]`);if(b&&!b.disabled){seq.push(n-1);render()}}if((e.key==='z'||e.key==='Backspace')&&seq.length){seq.pop();render()}});
-tabs();render();
+let S={stars:{},best:{},cur:0};try{Object.assign(S,JSON.parse(localStorage.getItem('bts2')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('bts2',JSON.stringify(S))}catch(e){}};
+let lv=S.cur||0,seq=[],hint=-1,lastNew=-1,ghost=-1,fired=false;
+const unlocked=i=>i===0||(S.stars[i-1]||0)>0;
+function sim(J,s){const nx=J.map(()=>0),je=J.map(()=>0),me=Array(8).fill(0),ops=[];for(const j of s){const k=nx[j],[m,p]=J[j][k],st=Math.max(je[j],me[m]);je[j]=me[m]=st+p;nx[j]++;ops.push({j,k,m,s:st,e:st+p})}return{ops,nx,je,me,c:Math.max(0,...je)}}
+const total=()=>Object.values(S.stars).reduce((a,b)=>a+b,0);
+const starsFor=(c,L)=>c<=L.opt?3:c<=L.rule?2:1;
+function render(){const L=LV[lv],J=L.jobs,st=sim(J,seq),n=J.reduce((a,j)=>a+j.length,0),done=seq.length===n;
+ $('lvNum').textContent=`Level ${lv+1} of ${LV.length}`;$('lvName').textContent=L.name;$('tot').textContent='★ '+total();
+ $('you').textContent=st.c+' h';$('g2v').textContent=L.rule===L.opt?'≤ '+L.rule+' h':'≤ '+L.rule+' h';$('g3v').textContent=L.opt+' h';
+ const sc=done?starsFor(st.c,L):0;['g1','g2','g3'].forEach((g,i)=>$(g).classList.toggle('met',done&&sc>i));
+ const scale=Math.max(L.rule,st.c,L.opt)*1.12,pc=x=>(x/scale*100).toFixed(2)+'%';
+ let gb=null;if(ghost>=0&&st.nx[ghost]<J[ghost].length){const k=st.nx[ghost],[m,p]=J[ghost][k],s=Math.max(st.je[ghost],st.me[m]);gb={j:ghost,m,s,e:s+p}}
+ $('lanes').innerHTML=L.mn.map((nm,m)=>`<div class="lane"><span class="mn">${nm}</span><div class="track">${st.ops.filter(o=>o.m===m).map((o,i)=>`<div class="blk${st.ops.indexOf(o)===lastNew?' new':''}" style="left:${pc(o.s)};width:calc(${pc(o.e-o.s)} - 3px);background:${PC[o.j]}">${(o.e-o.s)/scale>.06?(o.e-o.s)+' h':''}</div>`).join('')}${gb&&gb.m===m?`<div class="blk ghost" style="left:${pc(gb.s)};width:calc(${pc(gb.e-gb.s)} - 3px);border-color:${PC[gb.j]};color:${PC[gb.j]}">${gb.s} → ${gb.e} h</div>`:''}<div class="line best" style="left:${pc(L.opt)}"></div>${st.c?`<div class="line me" style="left:${pc(st.c)}"></div>`:''}</div></div>`).join('');
+ const stp=scale>45?10:scale>20?5:scale>10?2:1;let r='';for(let t=0;t<=scale;t+=stp)if(Math.abs(t-L.opt)/scale>.05)r+=`<span style="left:${pc(t)}">${t}</span>`;r+=`<span class="bl" style="left:${pc(L.opt)}">best ${L.opt}</span>`;$('ruler').innerHTML=r;
+ $('tray').innerHTML=J.map((job,j)=>{const k=st.nx[j],fin=k>=job.length;return`<button class="part${hint===j&&!fin?' hint':''}" data-j="${j}" style="--pc:${PC[j]}" ${fin||done?'disabled':''} aria-label="${PN[j]}: ${fin?'all steps placed':'place step '+(k+1)+' on the '+L.mn[job[k][0]]}"><span class="hd"><span class="dot"></span>${PN[j]}<small>${fin?'Done ✓':'Step '+(k+1)+' of '+job.length}</small></span><span class="steps">${job.map(([m,p],q)=>`<span class="${q<k?'dn':q===k?'nx':''}">${L.mn[m]} ${p}h</span>`).join('')}</span></button>`}).join('');
+ $('undo').disabled=!seq.length||done;
+ let co='';if(lv===0){const cs=['Tap a part. Its first step drops onto its machine.','Nice. Now tap the other part.','A step starts only when its part and its machine are both free.','Get the black line to the dashed red line.'];co=`<i>${Math.min(seq.length,3)+1}</i>${cs[Math.min(seq.length,3)]}`}else if(!seq.length)co=`<i>✦</i>${TIPS[lv]}`;else if(hint>=0)co=`<i>✦</i>Try ${PN[hint]} next.`;
+ $('coach').innerHTML=co;
+ if(done&&!fired){fired=true;setTimeout(()=>finish(st.c),450)}if(!done)fired=false}
+function place(j){const L=LV[lv],st=sim(L.jobs,seq);if(st.nx[j]>=L.jobs[j].length)return;seq.push(j);lastNew=seq.length-1;hint=-1;ghost=-1;render()}
+function doHint(){const L=LV[lv],st=sim(L.jobs,seq);let b=-1,bs=1e9;L.jobs.forEach((job,j)=>{const k=st.nx[j];if(k<job.length&&L.starts[j][k]<bs){bs=L.starts[j][k];b=j}});hint=b;render()}
+function overlay(html){$('sheet').innerHTML=html;$('ov').classList.add('show');const f=$('sheet').querySelector('button');if(f)f.focus()}
+const close=()=>$('ov').classList.remove('show');
+function confetti(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;for(let i=0;i<36;i++){const d=document.createElement('div');d.className='conf';d.style.left=Math.random()*100+'vw';d.style.background=PC[i%6];d.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(d);setTimeout(()=>d.remove(),2200)}}
+function finish(c){const L=LV[lv],n=starsFor(c,L),prev=S.stars[lv]||0;S.stars[lv]=Math.max(prev,n);S.best[lv]=Math.min(S.best[lv]??1e9,c);save();$('tot').textContent='★ '+total();
+ const last=lv===LV.length-1,title=n===3?'Perfect plan':n===2?'You beat the rule':'Level complete',msg=n===3?(L.boss?'You matched the solver on the 1963 classic. Most people don’t.':'You found the best possible schedule. A solver could not do better.'):n===2?`${c-L.opt} h from perfect. Can you find the last ${c-L.opt===1?'hour':'hours'}?`:`The simple rule finishes in ${L.rule} h. Try a different order.`;
+ overlay(`<span class="k">Level ${lv+1} · ${L.name}</span><div class="stars">${[0,1,2].map(i=>`<span class="${i<n?'on':''}" style="animation-delay:${.15+i*.18}s">★</span>`).join('')}</div><h2>${title}</h2><p>${msg}</p><div class="mini"><span><b>${c} h</b>you</span><span><b>${L.rule} h</b>simple rule</span><span><b>${L.opt} h</b>best possible</span></div>${last?`<button class="big" id="share">Copy my score</button>`:`<button class="big" id="next">Next level</button>`}<div class="row"><button class="ib" id="retry">Retry</button><button class="ib" id="levels">Levels</button>${last?'':'<button class="ib" id="share">Share</button>'}</div>${last?'<p style="margin:16px 0 0;font-size:14px">Real shops do this with 300 parts and 50 machines, every day. <a href="https://remfoundry.com" style="color:var(--acc)">RemFoundry</a> builds scheduling for them.</p>':''}`);
+ if(n===3)confetti()}
+function intro(){const L=LV[lv];overlay(`<span class="k">${L.boss?'Final level':'Level '+(lv+1)}</span><h2>${L.name}</h2><p>${L.jobs.length} parts · ${L.mn.length} machines<br>${TIPS[lv]}</p><button class="big" id="play">Play</button>`)}
+function map(){overlay(`<span class="k">★ ${total()} of ${LV.length*3}</span><h2>Levels</h2><div class="lvgrid">${LV.map((L,i)=>`<button class="lvt${i===lv?' cur':''}${L.boss?' boss':''}" data-l="${i}" ${unlocked(i)?'':'disabled'} aria-label="Level ${i+1} ${L.name}${unlocked(i)?'':', locked'}"><span class="num">${unlocked(i)?i+1:'<svg viewBox="0 0 20 20" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="9" width="12" height="8" rx="2"/><path d="M7 9V6a3 3 0 0 1 6 0v3"/></svg>'}</span><small>${'★'.repeat(S.stars[i]||0)}</small></button>`).join('')}</div><p style="margin:8px 0 0;font-size:14px">Finish a level to unlock the next one.</p><div class="row"><button class="ib" id="closeOv">Close</button></div>`)}
+function go(i){lv=i;S.cur=i;save();seq=[];hint=-1;lastNew=-1;ghost=-1;render();intro()}
+function share(btn){const L=LV[lv],c=sim(L.jobs,seq).c,n=S.stars[lv]||0;const t=`I got ${'★'.repeat(n)}${'☆'.repeat(3-n)} on “${L.name}” in Beat the Scheduler (${c} h, best possible ${L.opt} h). Can you beat the algorithm? https://nitintoc.github.io/beat-the-scheduler/`;navigator.clipboard.writeText(t).then(()=>{btn.textContent='Copied!'}).catch(()=>{btn.textContent='Copy failed'})}
+$('tray').addEventListener('click',e=>{const b=e.target.closest('.part');if(b&&!b.disabled)place(+b.dataset.j)});
+const gh=e=>{const b=e.target.closest('.part');const j=b&&!b.disabled?+b.dataset.j:-1;if(j!==ghost){ghost=j;lastNew=-1;render()}};
+$('tray').addEventListener('pointerover',e=>{if(e.pointerType==='mouse')gh(e)});$('tray').addEventListener('pointerleave',()=>{if(ghost>=0){ghost=-1;lastNew=-1;render()}});$('tray').addEventListener('focusin',gh);
+$('undo').onclick=()=>{seq.pop();lastNew=-1;hint=-1;render()};$('restart').onclick=()=>{seq=[];lastNew=-1;hint=-1;render()};$('hintBtn').onclick=doHint;$('mapBtn').onclick=map;
+$('sheet').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const id=b.id;
+ if(id==='play'||id==='closeOv')close();if(id==='next')go(lv+1);if(id==='retry'){close();seq=[];lastNew=-1;render()}if(id==='levels')map();if(id==='share')share(b);if(b.dataset.l)go(+b.dataset.l)});
+document.addEventListener('keydown',e=>{if($('ov').classList.contains('show')){if(e.key==='Escape'&&$('sheet').querySelector('#closeOv,#play'))close();return}const n=parseInt(e.key,10);if(n>=1&&n<=LV[lv].jobs.length)place(n-1);if(e.key==='z'&&seq.length){seq.pop();lastNew=-1;render()}if(e.key==='h')doHint()});
+render();intro();
 }
 </script>
 </body>
