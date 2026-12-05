@@ -1,35 +1,36 @@
 # Beat the Scheduler
 
-A small browser game about the job shop scheduling problem, the puzzle behind production and capacity planning on every high-mix shop floor.
+A two-minute puzzle game about planning a machine shop. You are the new planner at Hartmann Precision: put each part's next step on its machine, work around breakdowns, late castings and rush orders, and try to beat Otto the foreman's whiteboard rule and find the perfect plan.
 
 **Play:** https://nitintoc.github.io/beat-the-scheduler/
 
-## How to play
-
-- Every part has a route, for example Lathe → Mill → Drill.
-- Tap a part to drop its next step onto its machine. Hover to preview where it lands.
-- A step starts only when both the part and the machine are free.
-- Finish every part as early as you can.
-
-Each level gives up to three stars: one for finishing, two for beating a simple dispatching rule, three for matching the best possible plan. Finish a level to unlock the next one.
-
 ## Levels
 
-| # | Level | Parts × machines | Simple rule | Best possible |
-| --- | --- | --- | --- | --- |
-| 1 | First steps | 2 × 2 | 8 h | 8 h |
-| 2 | Two machines | 3 × 2 | 8 h | 7 h |
-| 3 | Three in a row | 3 × 3 | 14 h | 12 h |
-| 4 | The bottleneck | 4 × 3 | 22 h | 19 h |
-| 5 | Workshop | 4 × 4 | 28 h | 25 h |
-| 6 | Busy week | 5 × 4 | 34 h | 30 h |
-| 7 | Full house | 5 × 5 | 39 h | 35 h |
-| 8 | The 1963 classic | 6 × 6 | 61 h | 55 h |
+Every "perfect plan" was found by Google OR-Tools CP-SAT and verified by replaying it through the game's own simulator. Otto's rule = earliest start first, ties to the rush part, then the part with the most work left.
 
-The final level is the 6 × 6 instance from Fisher & Thompson (1963). Every "best possible" value was computed and proven optimal with Google OR-Tools CP-SAT.
+| # | Level | Size | Otto | Perfect |
+|---|---|---|---|---|
+| 1 | First Shift | 2 parts × 2 machines | 8 h | 8 h |
+| 2 | Otto's Whiteboard | 3 parts × 2 machines | 8 h | 7 h |
+| 3 | Third Machine | 3 parts × 3 machines | 14 h | 12 h |
+| 4 | Service Day | 3 parts × 3 machines | 18 h | 15 h |
+| 5 | Late Casting | 4 parts × 3 machines | 21 h | 20 h |
+| 6 | Line-Down | 4 parts × 4 machines | 28 h | 27 h |
+| 7 | Bad Monday | 5 parts × 4 machines | 37 h | 30 h |
+| 8 | The Grinder | 5 parts × 5 machines | 39 h | 35 h |
+| 9 | The Big Order | 6 parts × 5 machines | 39 h | 36 h |
+| 10 | The 1963 Classic | 6 parts × 6 machines | 61 h | 55 h |
 
-## About
+Level 10 is Fisher & Thompson's ft06 benchmark (1963).
 
-Built by Nitin Augustine at [RemFoundry](https://remfoundry.com): scheduling built specifically for high-mix, low-volume shop floors.
+## Leaderboard and analytics (optional)
 
-The game is a single `index.html` file with no build step.
+Off until you fill `SUPA` at the top of the script in `index.html`.
+
+1. Create a Supabase project in an EU region (Frankfurt).
+2. Run `supabase.sql` in the SQL editor.
+3. Paste the project URL and the public anon key into `const SUPA={url:'',key:''}`.
+
+Scores are re-simulated on the server, so a submitted score must come from a valid move sequence. Analytics are anonymous per page view (no cookies, no stored ID); the leaderboard is opt-in.
+
+Made by [RemFoundry](https://remfoundry.com): scheduling for high-mix, low-volume shop floors.
