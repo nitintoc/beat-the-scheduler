@@ -10,18 +10,18 @@ Every "perfect plan" was found by Google OR-Tools CP-SAT and verified by replayi
 
 | # | Level | Size | Otto | Perfect |
 |---|---|---|---|---|
-| 1 | First Shift | 2 parts × 2 machines | 8 h | 8 h |
-| 2 | Otto's Whiteboard | 3 parts × 2 machines | 8 h | 7 h |
-| 3 | Third Machine | 3 parts × 3 machines | 14 h | 12 h |
-| 4 | Service Day | 3 parts × 3 machines | 18 h | 15 h |
-| 5 | Late Casting | 4 parts × 3 machines | 21 h | 20 h |
-| 6 | Line-Down | 4 parts × 4 machines | 28 h | 27 h |
-| 7 | Bad Monday | 5 parts × 4 machines | 37 h | 30 h |
-| 8 | The Grinder | 5 parts × 5 machines | 39 h | 35 h |
-| 9 | The Big Order | 6 parts × 5 machines | 39 h | 36 h |
+| 1 | First Shift | 2 parts × 2 machines | 9 h | 9 h |
+| 2 | Otto's Whiteboard | 3 parts × 2 machines | 11 h | 10 h |
+| 3 | Third Machine | 3 parts × 3 machines | 17 h | 14 h |
+| 4 | Service Day | 3 parts × 3 machines | 21 h | 17 h |
+| 5 | Late Casting | 4 parts × 3 machines | 25 h | 22 h |
+| 6 | Line-Down | 4 parts × 4 machines | 33 h | 32 h |
+| 7 | Bad Monday | 5 parts × 4 machines | 41 h | 35 h |
+| 8 | The Grinder | 5 parts × 5 machines | 51 h | 41 h |
+| 9 | The Big Order | 6 parts × 5 machines | 55 h | 42 h |
 | 10 | The 1963 Classic | 6 parts × 6 machines | 61 h | 55 h |
 
-Level 10 is Fisher & Thompson's ft06 benchmark (1963).
+Each part follows a fixed route of operations set by process planning. Moving a part to its next machine adds 1 h of setup on that machine (levels 1–9). Level 10 is Fisher & Thompson's ft06 benchmark (1963), played without setups as in the textbook.
 
 ## Leaderboard and analytics (optional)
 

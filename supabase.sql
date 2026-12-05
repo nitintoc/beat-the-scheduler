@@ -6,8 +6,10 @@ drop function if exists bts_overall_board();
 
 create table if not exists bts_levels (
   id int primary key, ver text not null, jobs jsonb not null, down jsonb not null default '[]',
-  rel jsonb not null default '{}', rush jsonb, opt int not null, rule int not null
+  rel jsonb not null default '{}', rush jsonb, opt int not null, rule int not null,
+  su int not null default 0  -- setup hours added when a part moves to its next machine
 );
+alter table bts_levels add column if not exists su int not null default 0;
 
 create table if not exists bts_scores (
   uid uuid not null, level int not null references bts_levels(id), ver text not null,
@@ -56,7 +58,7 @@ begin
     if j < 0 or j >= nj then valid := false; return; end if;
     k := nx[j+1];
     if k >= jsonb_array_length(lv.jobs -> j) then valid := false; return; end if;
-    m := (lv.jobs -> j -> k ->> 0)::int; p := (lv.jobs -> j -> k ->> 1)::int;
+    m := (lv.jobs -> j -> k ->> 0)::int; p := (lv.jobs -> j -> k ->> 1)::int + case when k > 0 then lv.su else 0 end;
     s := greatest(je[j+1], me[m+1]);
     moved := true;
     while moved loop
@@ -141,19 +143,19 @@ grant execute on function bts_overall_board(uuid) to anon;
 revoke execute on function bts_simulate(int,int[]) from anon;
 
 -- Level definitions (must match the game's level data; 'ver' changes if a level changes).
-insert into bts_levels(id, ver, jobs, down, rel, rush, opt, rule) values
-(1,'123e82bb','[[[0, 3], [1, 1]], [[1, 4], [0, 4]]]'::jsonb,'[]'::jsonb,'{}'::jsonb,null,8,8),
-(2,'b4d4fe32','[[[1, 2], [0, 2]], [[1, 1], [0, 3]], [[1, 2], [0, 1]]]'::jsonb,'[]'::jsonb,'{}'::jsonb,null,7,8),
-(3,'2611deb2','[[[2, 1], [0, 1], [1, 3]], [[2, 3], [0, 4], [1, 4]], [[1, 2], [2, 2], [0, 4]]]'::jsonb,'[]'::jsonb,'{}'::jsonb,null,12,14),
-(4,'daa95050','[[[2, 1], [0, 1], [1, 3]], [[2, 3], [0, 4], [1, 4]], [[1, 2], [2, 2], [0, 4]]]'::jsonb,'[[0, 3, 7]]'::jsonb,'{}'::jsonb,null,15,18),
-(5,'a087da1a','[[[0, 4], [2, 3], [1, 5]], [[1, 4], [0, 2], [2, 4]], [[2, 2], [0, 1], [1, 3]], [[0, 4], [2, 5], [1, 5]]]'::jsonb,'[]'::jsonb,'{"3": 6}'::jsonb,null,20,21),
-(6,'84ce1dee','[[[0, 6], [2, 6], [1, 4], [3, 2]], [[2, 4], [3, 3], [1, 5], [0, 5]], [[2, 6], [1, 5], [0, 6], [3, 5]], [[1, 2], [0, 5], [2, 2], [3, 4]]]'::jsonb,'[]'::jsonb,'{}'::jsonb,'{"j": 3, "due": 15}'::jsonb,27,28),
-(7,'4a1653dd','[[[3, 3], [2, 5], [1, 5], [0, 4]], [[3, 6], [1, 5], [2, 6], [0, 4]], [[2, 3], [3, 4], [1, 6], [0, 2]], [[3, 6], [0, 6], [2, 2], [1, 4]], [[2, 3], [1, 4], [0, 6], [3, 2]]]'::jsonb,'[[2, 12, 18]]'::jsonb,'{"3": 5}'::jsonb,null,30,37),
-(8,'faf9da8e','[[[2, 6], [0, 3], [4, 5], [3, 7], [1, 6]], [[3, 4], [2, 3], [1, 3], [4, 7], [0, 3]], [[0, 7], [2, 5], [3, 4], [1, 6], [4, 2]], [[0, 5], [3, 5], [4, 2], [1, 7], [2, 2]], [[4, 6], [2, 5], [1, 2], [3, 2], [0, 4]]]'::jsonb,'[[4, 0, 6]]'::jsonb,'{}'::jsonb,null,35,39),
-(9,'339fa114','[[[2, 6], [0, 3], [4, 5], [3, 7], [1, 6]], [[3, 4], [2, 3], [1, 3], [4, 7], [0, 3]], [[0, 7], [2, 5], [3, 4], [1, 6], [4, 2]], [[0, 5], [3, 5], [4, 2], [1, 7], [2, 2]], [[4, 6], [2, 5], [1, 2], [3, 2], [0, 4]], [[1, 3], [0, 4], [4, 2]]]'::jsonb,'[]'::jsonb,'{"5": 12}'::jsonb,'{"j": 5, "due": 25}'::jsonb,36,39),
-(10,'08008630','[[[2, 1], [0, 3], [1, 6], [3, 7], [5, 3], [4, 6]], [[1, 8], [2, 5], [4, 10], [5, 10], [0, 10], [3, 4]], [[2, 5], [3, 4], [5, 8], [0, 9], [1, 1], [4, 7]], [[1, 5], [0, 5], [2, 5], [3, 3], [4, 8], [5, 9]], [[2, 9], [1, 3], [4, 5], [5, 4], [0, 3], [3, 1]], [[1, 3], [3, 3], [5, 9], [0, 10], [4, 4], [2, 1]]]'::jsonb,'[]'::jsonb,'{}'::jsonb,null,55,61)
+insert into bts_levels(id, ver, jobs, down, rel, rush, opt, rule, su) values
+(1,'7710362a','[[[0, 3], [1, 1]], [[1, 4], [0, 4]]]'::jsonb,'[]'::jsonb,'{}'::jsonb,null,9,9,1),
+(2,'580464a5','[[[1, 2], [0, 2]], [[1, 1], [0, 3]], [[1, 2], [0, 1]]]'::jsonb,'[]'::jsonb,'{}'::jsonb,null,10,11,1),
+(3,'417c7515','[[[2, 1], [0, 1], [1, 3]], [[2, 3], [0, 4], [1, 4]], [[1, 2], [2, 2], [0, 4]]]'::jsonb,'[]'::jsonb,'{}'::jsonb,null,14,17,1),
+(4,'f755083c','[[[2, 1], [0, 1], [1, 3]], [[2, 3], [0, 4], [1, 4]], [[1, 2], [2, 2], [0, 4]]]'::jsonb,'[[0, 3, 7]]'::jsonb,'{}'::jsonb,null,17,21,1),
+(5,'def9fc19','[[[0, 4], [2, 3], [1, 5]], [[1, 4], [0, 2], [2, 4]], [[2, 2], [0, 1], [1, 3]], [[0, 4], [2, 5], [1, 5]]]'::jsonb,'[]'::jsonb,'{"3": 6}'::jsonb,null,22,25,1),
+(6,'6a734aab','[[[0, 6], [2, 6], [1, 4], [3, 2]], [[2, 4], [3, 3], [1, 5], [0, 5]], [[2, 6], [1, 5], [0, 6], [3, 5]], [[1, 2], [0, 5], [2, 2], [3, 4]]]'::jsonb,'[]'::jsonb,'{}'::jsonb,'{"j": 3, "due": 18}'::jsonb,32,33,1),
+(7,'2bd9583f','[[[3, 3], [2, 5], [1, 5], [0, 4]], [[3, 6], [1, 5], [2, 6], [0, 4]], [[2, 3], [3, 4], [1, 6], [0, 2]], [[3, 6], [0, 6], [2, 2], [1, 4]], [[2, 3], [1, 4], [0, 6], [3, 2]]]'::jsonb,'[[2, 12, 18]]'::jsonb,'{"3": 5}'::jsonb,null,35,41,1),
+(8,'c5a34c92','[[[2, 6], [0, 3], [4, 5], [3, 7], [1, 6]], [[3, 4], [2, 3], [1, 3], [4, 7], [0, 3]], [[0, 7], [2, 5], [3, 4], [1, 6], [4, 2]], [[0, 5], [3, 5], [4, 2], [1, 7], [2, 2]], [[4, 6], [2, 5], [1, 2], [3, 2], [0, 4]]]'::jsonb,'[[4, 0, 6]]'::jsonb,'{}'::jsonb,null,41,51,1),
+(9,'b1b23d09','[[[2, 6], [0, 3], [4, 5], [3, 7], [1, 6]], [[3, 4], [2, 3], [1, 3], [4, 7], [0, 3]], [[0, 7], [2, 5], [3, 4], [1, 6], [4, 2]], [[0, 5], [3, 5], [4, 2], [1, 7], [2, 2]], [[4, 6], [2, 5], [1, 2], [3, 2], [0, 4]], [[1, 3], [0, 4], [4, 2]]]'::jsonb,'[]'::jsonb,'{"5": 12}'::jsonb,'{"j": 5, "due": 27}'::jsonb,42,55,1),
+(10,'f122191b','[[[2, 1], [0, 3], [1, 6], [3, 7], [5, 3], [4, 6]], [[1, 8], [2, 5], [4, 10], [5, 10], [0, 10], [3, 4]], [[2, 5], [3, 4], [5, 8], [0, 9], [1, 1], [4, 7]], [[1, 5], [0, 5], [2, 5], [3, 3], [4, 8], [5, 9]], [[2, 9], [1, 3], [4, 5], [5, 4], [0, 3], [3, 1]], [[1, 3], [3, 3], [5, 9], [0, 10], [4, 4], [2, 1]]]'::jsonb,'[]'::jsonb,'{}'::jsonb,null,55,61,0)
 on conflict (id) do update set ver = excluded.ver, jobs = excluded.jobs, down = excluded.down, rel = excluded.rel,
-  rush = excluded.rush, opt = excluded.opt, rule = excluded.rule;
+  rush = excluded.rush, opt = excluded.opt, rule = excluded.rule, su = excluded.su;
 
 -- Share of plays that beat Otto / found the perfect plan, from anonymous completions.
 create or replace function bts_level_stats(p_level int)
